@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0">
+  <title>Vela - Finanzas Personales</title>
+  
+  <!-- 1. Fuente Inter (Google Fonts) -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  
+  <!-- 2. Tailwind CSS (CDN para estilos rápidos) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- 3. React y Babel (Para que el código funcione sin instalación) -->
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  
+  <!-- Configuración de Tailwind personalizada -->
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            neutral: {
+              850: '#1f1f1f',
+              900: '#171717',
+              950: '#0a0a0a',
+            },
+            // Color de fondo profundo "Deep Obsidian"
+            obsidian: '#0B0B0B',
+          },
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          animation: {
+            'fade-in': 'fadeIn 0.5s ease-out',
+            'slide-up': 'slideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1)',
+            'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+          },
+          keyframes: {
+            fadeIn: {
+              '0%': { opacity: '0' },
+              '100%': { opacity: '1' },
+            },
+            slideUp: {
+              '0%': { transform: 'translateY(20px)', opacity: '0' },
+              '100%': { transform: 'translateY(0)', opacity: '1' },
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Estilos CSS Extra -->
+  <style>
+    body {
+      background-color: #000;
+      color: #e5e5e5;
+      -webkit-tap-highlight-color: transparent;
+    }
+    
+    /* Ocultar scrollbar pero permitir scroll */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Área segura para móviles */
+    .pb-safe {
+      padding-bottom: env(safe-area-inset-bottom, 20px);
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <!-- 4. Lógica de la Aplicación (React) -->
+  <script type="text/babel" data-type="module">
+    import React, { useState } from 'https://esm.sh/react@18.2.0';
+    import { createRoot } from 'https://esm.sh/react-dom@18.2.0/client';
+    // Importamos iconos directamente desde el CDN
+    import { 
+      ShieldAlert, CreditCard, Home, Activity, Settings, 
+      ChevronRight, Zap, CheckCircle2, AlertTriangle, ArrowRight 
+    } from 'https://esm.sh/lucide-react@0.263.1';
+
+    // --- COMPONENTE PRINCIPAL ---
+    function VelaApp() {
+      // Estado de la aplicación
+      const [currentView, setCurrentView] = useState('home'); // 'home', 'crisis', 'payment'
+      const [selectedPayment, setSelectedPayment] = useState(null);
+      const [balance, setBalance] = useState(8500);
+      const [savingsInCrisis, setSavingsInCrisis] = useState(0);
+
+      // Datos de prueba (Mock Data)
+      const upcomingPayments = [
+        { id: 1, name: 'Netflix', amount: 200, due: 'Mañana', icon: '📺', category: 'Entretenimiento' },
+        { id: 2, name: 'Internet', amount: 500, due: 'En 3 días', icon: '📡', category: 'Servicios' },
+        { id: 3, name: 'Gimnasio', amount: 800, due: 'En 5 días', icon: '💪', category: 'Salud' },
+      ];
+
+      const [crisisOptions, setCrisisOptions] = useState([
+        { id: 1, name: 'Pausar Netflix', save: 200, active: false },
+        { id: 2, name: 'Pausar Spotify', save: 150, active: false },
+        { id: 3, name: 'Cancelar Uber Pass', save: 100, active: false },
+        { id: 4, name: 'Comer en casa (Plan)', save: 1200, active: false },
+      ]);
+
+      // --- VISTAS ---
+
+      // 1. VISTA INICIO (HOME)
+      const HomeView = () => (
+        <div className="flex flex-col h-full animate-fade-in">
+          {/* Encabezado */}
+          <header className="px-6 pt-8 pb-6 flex justify-between items-center">
+            <div>
+              <h2 className="text-gray-400 text-sm font-medium">Buenos días, Alex</h2>
+              <h1 className="text-white text-2xl font-bold tracking-tight">Tu panorama</h1>
+            </div>
+            <button 
+              onClick={() => setCurrentView('crisis')}
+              className="bg-neutral-800 p-2 rounded-full border border-neutral-700 hover:border-rose-500 transition-colors group"
+            >
+              <ShieldAlert className="text-gray-400 group-hover:text-rose-500 transition-colors" size={24} />
+            </button>
+          </header>
+
+          {/* Medidor de Saldo Libre */}
+          <div className="px-6 mb-8 flex flex-col items-center justify-center relative">
+            <div className="w-64 h-64 rounded-full border-4 border-neutral-800 flex flex-col items-center justify-center relative shadow-[0_0_50px_-12px_rgba(139,92,246,0.2)] bg-gradient-to-b from-neutral-900 to-black">
+               {/* Anillo de Progreso (SVG) */}
+               <svg className="absolute w-full h-full transform -rotate-90">
+                 <circle cx="128" cy="128" r="120" stroke="currentColor" strokeWidth="4" fill="transparent" className="text-neutral-800" />
+                 <circle cx="128" cy="128" r="120" stroke="currentColor" strokeWidth="4" fill="transparent" 
+                   strokeDasharray={2 * Math.PI * 120} strokeDashoffset={2 * Math.PI * 120 * (1 - 0.65)} 
+                   className="text-violet-500" strokeLinecap="round" 
+                 />
+               </svg>
+               
+               <span className="text-neutral-400 text-sm mb-1 font-medium tracking-wide">SALDO LIBRE</span>
+               <span className="text-4xl font-bold text-white tracking-tight">${balance.toLocaleString()}</span>
+               <span className="text-emerald-400 text-xs mt-2 bg-emerald-400/10 px-3 py-1 rounded-full border border-emerald-400/20">
+                 Seguro para gastar
+               </span>
+            </div>
+            <p className="text-xs text-neutral-500 mt-6 text-center max-w-[200px]">
+              Ya descontamos tus facturas de esta semana.
+            </p>
+          </div>
+
+          {/* Radar de Pagos */}
+          <div className="flex-1 bg-neutral-900/50 rounded-t-[2.5rem] border-t border-neutral-800 p-6">
+            <div className="flex justify-between items-center mb-4">
+              <h3 className="text-white font-semibold">Radar: Próximos 3 días</h3>
+              <span className="text-violet-400 text-xs font-medium cursor-pointer">Ver calendario</span>
+            </div>
+            
+            <div className="space-y-3 pb-20">
+              {upcomingPayments.map((payment) => (
+                <div 
+                  key={payment.id}
+                  onClick={() => { setSelectedPayment(payment); setCurrentView('payment'); }}
+                  className="bg-neutral-800/60 p-4 rounded-2xl flex items-center justify-between border border-neutral-800 hover:border-violet-500/50 hover:bg-neutral-800 transition-all cursor-pointer active:scale-95"
+                >
+                  <div className="flex items-center gap-4">
+                    <div className="w-10 h-10 rounded-full bg-neutral-700 flex items-center justify-center text-lg">
+                      {payment.icon}
+                    </div>
+                    <div>
+                      <p className="text-white font-medium">{payment.name}</p>
+                      <p className="text-rose-400 text-xs flex items-center gap-1">
+                        <AlertTriangle size={10} /> Vence {payment.due}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <p className="text-white font-bold">-${payment.amount}</p>
+                    <ChevronRight size={16} className="text-neutral-600 ml-auto mt-1" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      );
+
+      // 2. VISTA DETALLE PAGO
+      const PaymentView = () => (
+        <div className="flex flex-col h-full bg-neutral-900 p-6 pt-12 animate-slide-up">
+          <button onClick={() => setCurrentView('home')} className="text-neutral-400 hover:text-white mb-8 flex items-center gap-2">
+            ← Volver
+          </button>
+
+          <div className="flex-1 flex flex-col items-center">
+            <div className="w-20 h-20 bg-neutral-800 rounded-full flex items-center justify-center text-4xl mb-6 shadow-lg border border-neutral-700">
+              {selectedPayment?.icon}
+            </div>
+            <h2 className="text-neutral-400 text-sm uppercase tracking-wider mb-2">Pago Programado</h2>
+            <h1 className="text-4xl text-white font-bold mb-1">{selectedPayment?.name}</h1>
+            <p className="text-rose-400 font-medium mb-12">Vence {selectedPayment?.due}</p>
+            
+            <div className="w-full bg-neutral-800/50 p-6 rounded-3xl border border-neutral-800 mb-8">
+              <div className="flex justify-between mb-4">
+                <span className="text-neutral-400">Monto a pagar</span>
+                <span className="text-white font-bold text-xl">${selectedPayment?.amount}</span>
+              </div>
+              <div className="flex justify-between mb-4">
+                <span className="text-neutral-400">Estado</span>
+                <span className="text-yellow-500 bg-yellow-500/10 px-2 py-0.5 rounded text-sm">Pendiente</span>
+              </div>
+              <div className="h-px bg-neutral-700 my-4"></div>
+              <div className="flex justify-between">
+                <span className="text-neutral-300">Saldo después del pago</span>
+                <span className="text-emerald-400 font-medium">${(balance - selectedPayment?.amount).toLocaleString()}</span>
+              </div>
+            </div>
+
+            <button 
+              className="w-full bg-violet-600 hover:bg-violet-500 text-white py-4 rounded-2xl font-bold text-lg shadow-lg flex items-center justify-center gap-2 active:scale-95 transition-transform"
+              onClick={() => { setBalance(balance - selectedPayment.amount); setCurrentView('home'); }}
+            >
+              <CheckCircle2 size={20} /> Pagar Ahora
+            </button>
+          </div>
+        </div>
+      );
+
+      // 3. VISTA MODO CRISIS
+      const CrisisView = () => {
+        const handleToggle = (id) => {
+          const updated = crisisOptions.map(t => t.id === id ? { ...t, active: !t.active } : t);
+          setCrisisOptions(updated);
+          setSavingsInCrisis(updated.filter(t => t.active).reduce((acc, curr) => acc + curr.save, 0));
+        };
+
+        return (
+          <div className="flex flex-col h-full bg-[#1a0505] animate-pulse-slow">
+            <div className="p-6 pt-12 h-full overflow-y-auto">
+              <button onClick={() => setCurrentView('home')} className="text-rose-300/70 hover:text-rose-300 mb-6 flex items-center gap-2">
+                ← Salir del Modo Crisis
+              </button>
+              
+              <div className="flex items-center gap-3 mb-2">
+                <ShieldAlert className="text-rose-500" size={32} />
+                <h1 className="text-3xl text-white font-bold">Supervivencia</h1>
+              </div>
+              <p className="text-rose-200/60 mb-8">Activa medidas de emergencia para estirar tu dinero hasta fin de mes.</p>
+
+              <div className="bg-gradient-to-r from-rose-900/40 to-rose-800/20 border border-rose-500/30 p-6 rounded-2xl mb-8 flex justify-between items-center">
+                <div>
+                  <p className="text-rose-300 text-sm font-medium">Ahorro potencial</p>
+                  <p className="text-white text-3xl font-bold">+${savingsInCrisis}</p>
+                </div>
+                <div className="bg-rose-500 text-white p-3 rounded-xl shadow-lg">
+                  <Zap size={24} fill="currentColor" />
+                </div>
+              </div>
+
+              <div className="space-y-3">
+                {crisisOptions.map((option) => (
+                  <div key={option.id} onClick={() => handleToggle(option.id)}
+                    className={`p-4 rounded-xl border transition-all cursor-pointer flex justify-between items-center ${
+                      option.active ? 'bg-rose-500/20 border-rose-500' : 'bg-neutral-900/50 border-neutral-800'
+                    }`}
+                  >
+                    <div>
+                      <p className={`font-medium ${option.active ? 'text-white' : 'text-neutral-300'}`}>{option.name}</p>
+                      <p className="text-emerald-400 text-sm font-medium">+${option.save} al mes</p>
+                    </div>
+                    <div className={`w-12 h-6 rounded-full relative transition-colors ${option.active ? 'bg-rose-500' : 'bg-neutral-700'}`}>
+                       <div className={`absolute top-1 w-4 h-4 rounded-full bg-white transition-all ${option.active ? 'left-7' : 'left-1'}`}></div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <button 
+                onClick={() => { setBalance(balance + savingsInCrisis); setCurrentView('home'); }}
+                className="w-full bg-white text-rose-900 font-bold py-4 rounded-2xl mt-8 shadow-xl flex items-center justify-center gap-2 active:scale-95 transition-transform"
+              >
+                Aplicar Plan de Rescate <ArrowRight size={20} />
+              </button>
+            </div>
+          </div>
+        );
+      };
+
+      // NAVBAR
+      const NavBar = () => (
+        <div className="fixed bottom-0 left-0 right-0 bg-black/80 backdrop-blur-xl border-t border-neutral-800 pb-safe pt-2 px-6 h-20 flex justify-between items-center max-w-md mx-auto z-50">
+          <div className="flex flex-col items-center text-violet-500 gap-1"><Home size={24} /><span className="text-[10px] font-medium">Inicio</span></div>
+          <div className="flex flex-col items-center text-neutral-600 gap-1"><Activity size={24} /><span className="text-[10px] font-medium">Estadísticas</span></div>
+          <div className="flex flex-col items-center text-neutral-600 gap-1"><CreditCard size={24} /><span className="text-[10px] font-medium">Tarjetas</span></div>
+          <div className="flex flex-col items-center text-neutral-600 gap-1"><Settings size={24} /><span className="text-[10px] font-medium">Ajustes</span></div>
+        </div>
+      );
+
+      return (
+        <div className="flex justify-center bg-neutral-950 min-h-screen">
+          <div className="w-full max-w-md bg-obsidian relative shadow-2xl overflow-hidden min-h-screen h-screen flex flex-col">
+            <div className="flex-1 overflow-y-auto no-scrollbar relative">
+              {currentView === 'home' && <HomeView />}
+              {currentView === 'payment' && <PaymentView />}
+              {currentView === 'crisis' && <CrisisView />}
+            </div>
+            {currentView === 'home' && <NavBar />}
+          </div>
+        </div>
+      );
+    }
+
+    const root = createRoot(document.getElementById('root'));
+    root.render(<VelaApp />);
+  </script>
+</body>
+</html>
